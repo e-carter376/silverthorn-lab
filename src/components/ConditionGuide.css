@@ -1,17 +1,50 @@
 .guide {
-  --ink: #fff;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(24px, 5vw, 80px);
   min-height: min(860px, 100svh);
-  background: var(--night);
-  color: #eef1fb;
+  scroll-margin-top: 40px;
 }
 
 .guide__stage {
+  position: relative;
   align-self: stretch;
   min-height: 460px;
+}
+
+/* A low sun behind the card. */
+.guide__stage::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(94%, 80svh, 700px);
+  aspect-ratio: 1;
+  translate: -50% -54%;
+  border-radius: 50%;
+  background: linear-gradient(var(--sky-low), var(--sky-mid) 58%, transparent 96%);
+  content: "";
+}
+
+.guide__stage::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(94%, 80svh, 700px);
+  aspect-ratio: 1;
+  translate: -50% -54%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--deep) 32%, transparent 38%) 0 0 / 9px 9px;
+  content: "";
+  mask: linear-gradient(transparent 34%, #000 80%);
+}
+
+.guide__stage canvas {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .guide__text {
@@ -20,68 +53,92 @@
 }
 
 .guide h2 {
-  font-size: clamp(32px, 4.4vw, 64px);
+  font-size: clamp(34px, 4.6vw, 68px);
   line-height: 1.02;
 }
 
-.guide legend {
-  margin-bottom: 14px;
-  padding: 0;
+.guide__slider {
+  display: grid;
+  gap: 10px;
+  margin-top: 34px;
 }
 
-.guide__grades {
-  margin-top: 28px;
+.guide__slider input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: grab;
+}
+
+.guide__slider input:active {
+  cursor: grabbing;
+}
+
+.guide__slider ::-webkit-slider-runnable-track {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, var(--accent) calc(var(--worn) * 100%), var(--panel) 0);
+}
+
+.guide__slider ::-moz-range-track {
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, var(--accent) calc(var(--worn) * 100%), var(--panel) 0);
+}
+
+/* The thumb is a small card. */
+.guide__slider ::-webkit-slider-thumb {
+  width: 32px;
+  height: 44px;
+  margin-top: -15px;
+  appearance: none;
+  border: 3px solid var(--deep);
+  border-radius: 7px;
+  background: var(--accent);
+}
+
+.guide__slider ::-moz-range-thumb {
+  width: 26px;
+  height: 38px;
+  border: 3px solid var(--deep);
+  border-radius: 7px;
+  background: var(--accent);
+}
+
+.guide__slider input:focus-visible {
+  border-radius: 7px;
+}
+
+.guide__marks {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  justify-content: space-between;
+  padding: 0 4px;
+  color: color-mix(in srgb, var(--paper) 74%, transparent);
+  font-weight: 900;
+}
+
+.guide__marks [data-current] {
+  color: var(--accent);
 }
 
 .guide__grade {
-  position: relative;
-  cursor: pointer;
+  min-height: 9.4em;
+  margin-top: 30px;
 }
 
-.guide__grade input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: inherit;
+.guide__grade h3 {
+  font-size: 26px;
 }
 
-.guide__grade span {
-  display: flex;
-  align-items: center;
-  height: 46px;
-  padding: 0 16px;
-  border-radius: var(--corner);
-  background: #263059;
-  font-weight: 900;
-  transition: background-color 0.2s;
-}
-
-.guide__grade:hover span {
-  background: #34407a;
-}
-
-.guide__grade input:checked + span {
-  background: #ffd84d;
-  color: var(--night);
-}
-
-.guide__grade input:focus-visible + span {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
-}
-
-.guide__detail {
-  min-height: 6.2em;
-  margin-top: 24px;
-  font-size: 20px;
+.guide__grade p {
+  margin-top: 10px;
+  font-size: 19px;
   text-wrap: pretty;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px) and (orientation: portrait), (max-width: 560px) {
   .guide {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -89,15 +146,67 @@
 
   .guide__stage {
     min-height: 0;
-    height: 96vw;
-    max-height: 560px;
+    height: 122vw;
+    max-height: 640px;
+  }
+
+  .guide__stage::before,
+  .guide__stage::after {
+    width: min(94%, 580px);
   }
 
   .guide__text {
-    padding: 8px var(--gutter) 56px;
+    padding: 12px var(--gutter) 56px;
   }
 
-  .guide__detail {
-    font-size: 18px;
+  .guide__grade p {
+    font-size: 17px;
+  }
+}
+
+/* A phone on its side. The card and the slider both have to fit under the header. */
+@media (min-width: 561px) and (max-height: 500px) and (orientation: landscape) {
+  .guide {
+    gap: 24px;
+    scroll-margin-top: 0;
+  }
+
+  .guide__stage {
+    align-self: start;
+    height: calc(100svh - 72px);
+    min-height: 0;
+    margin-top: 68px;
+  }
+
+  .guide__stage::before,
+  .guide__stage::after {
+    width: min(94%, 72svh);
+  }
+
+  .guide__text {
+    padding-block: 72px 16px;
+  }
+
+  .guide h2 {
+    font-size: 25px;
+  }
+
+  .guide__slider {
+    gap: 4px;
+    margin-top: 12px;
+  }
+
+  .guide__grade {
+    min-height: 7.6em;
+    margin-top: 12px;
+  }
+
+  .guide__grade h3 {
+    font-size: 20px;
+  }
+
+  .guide__grade p {
+    margin-top: 4px;
+    font-size: 15px;
   }
 }

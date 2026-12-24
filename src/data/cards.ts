@@ -27,7 +27,7 @@ export interface Card {
   price: number;
   stock: number;
   finish: Finish;
-  /** Shown in the 3D carousel at the top of the page. */
+  /** Dealt into the hand at the top of the page. About seven fit. */
   featured?: boolean;
   /** Photo of the front. Without one, the page shows the placeholder art at /cards/<slug>.webp. */
   image?: string;
@@ -201,6 +201,8 @@ export const fullName = (card: Card) => (card.suffix ? `${card.name} ${card.suff
 export const cardImage = (card: Card) => card.image ?? `/cards/${card.slug}.webp`;
 
 export const smallCardImage = (card: Card) => card.image ?? `/cards/${card.slug}-small.webp`;
+
+export const smallBackImage = (card: Card) => card.backImage ?? "/cards/back-small.webp";
 
 /** Where the foil shows through. Photos have no map, so they shimmer evenly instead. */
 export const foilMask = (card: Card) => (card.image ? undefined : `/cards/${card.slug}-foil.webp`);

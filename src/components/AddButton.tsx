@@ -1,6 +1,6 @@
 import { useBag } from "../bag/BagContext.tsx";
 import { flyToBag } from "../bag/flyToBag.ts";
-import { type Card, fullName, smallCardImage } from "../data/cards.ts";
+import { type Card, fullName, smallBackImage, smallCardImage } from "../data/cards.ts";
 
 interface AddButtonProps {
   card: Card;
@@ -23,9 +23,14 @@ export function AddButton({ card, className, from }: AddButtonProps) {
       onClick={() => {
         add(card);
         const origin = from()?.getBoundingClientRect();
-        if (origin) flyToBag(smallCardImage(card), origin);
+        if (origin) flyToBag(smallCardImage(card), smallBackImage(card), origin);
       }}
     >
+      {allTaken && (
+        <svg className="tick" viewBox="0 0 16 16" aria-hidden>
+          <path d="M2.500 8.500l3.700 3.700 7.300-8" />
+        </svg>
+      )}
       {soldOut ? "Sold out" : allTaken ? "In your bag" : "Add to bag"}
     </button>
   );

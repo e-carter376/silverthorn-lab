@@ -2,22 +2,18 @@
   width: 100%;
   height: 100dvh;
   overflow: hidden;
-  background: var(--flood);
+  background: transparent;
+  color: var(--paper);
+}
+
+/* The landscape opens over the page by itself, so nothing may dim it first. */
+.viewer::backdrop {
+  background: transparent;
 }
 
 .viewer[open] {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
-  animation: viewer-flood 0.7s cubic-bezier(0.35, 0, 0.15, 1);
-}
-
-@keyframes viewer-flood {
-  from {
-    clip-path: circle(0 at 31% 50%);
-  }
-  to {
-    clip-path: circle(120vmax at 31% 50%);
-  }
+  grid-template-columns: minmax(0, 1.4fr) minmax(340px, 1fr);
 }
 
 .viewer__stage {
@@ -26,6 +22,24 @@
   cursor: grab;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The sky comes up on its own if the rest of the landscape takes long to load. */
+.viewer__stage::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--sky-top), var(--sky-mid) 34%, var(--sky-low) 62%, var(--deep) 92%);
+  content: "";
+  animation: shade-in 0.4s 0.35s both;
+}
+
+.viewer__stage[data-ready]::before {
+  animation-play-state: paused;
+}
+
+.viewer[data-closing] .viewer__stage::before {
+  display: none;
 }
 
 .viewer__stage:active {
@@ -36,58 +50,152 @@
   outline-offset: -8px;
 }
 
-.viewer__still {
+.viewer__stage[data-flat] {
+  cursor: auto;
+}
+
+.viewer__stage[data-flat]::before {
+  background:
+    linear-gradient(transparent 70%, var(--deep)),
+    var(--view) 32% 50% / cover;
+  animation: none;
+}
+
+.viewer__slot {
   position: absolute;
   top: 50%;
   left: 31%;
-  width: min(33%, 74dvh / 1.397);
+  height: min(74dvh, 34vw * 1.397);
+  aspect-ratio: 1000 / 1397;
   translate: -50% -50%;
-  border-radius: 4.8% / 3.44%;
 }
 
-/* Where a card starts its flight to the bag. */
-.viewer__anchor {
-  position: absolute;
-  top: 30%;
-  left: 31%;
-  width: 260px;
-  height: 40%;
-  translate: -50% 0;
-  pointer-events: none;
+.viewer__slot img {
+  width: 100%;
+  height: 100%;
+  border-radius: 4.8% / 3.44%;
 }
 
 .viewer__details {
   position: relative;
   grid-column: 2;
   align-self: center;
-  max-width: 480px;
+  max-height: 100dvh;
   padding: 88px var(--gutter) var(--gutter) 0;
+  overflow-y: auto;
+  animation: details-in 0.7s 0.12s var(--settle) backwards;
+}
+
+/* The landscape fades into the page's ground behind the text. */
+.viewer__shade {
+  position: absolute;
+  inset: 0 0 0 44%;
+  pointer-events: none;
+  animation: shade-in 0.7s ease-out backwards;
+}
+
+.viewer__shade::before,
+.viewer__shade::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+/* The fade passes through the colour of the sky, which keeps the light around the card from turning
+   grey. At the bottom the landscape has already faded, so there is no sky to pass through. */
+.viewer__shade::before {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--sky-mid) 0%, transparent) 3%,
+    color-mix(in srgb, var(--sky-mid) 4.1%, transparent) 6%,
+    color-mix(in srgb, var(--sky-mid) 13.5%, transparent) 9%,
+    color-mix(in srgb, var(--sky-mid) 24%, transparent) 12%,
+    color-mix(in srgb, var(--sky-mid) 33.3%, transparent) 15%,
+    color-mix(in srgb, var(--sky-mid) 40.6%, transparent) 18%,
+    color-mix(in srgb, var(--sky-mid) 45.8%, transparent) 21%,
+    color-mix(in srgb, var(--sky-mid) 48.9%, transparent) 24%,
+    color-mix(in srgb, var(--sky-mid) 50%, transparent) 27%
+  );
+  mask: linear-gradient(#000 74%, transparent 95%);
+}
+
+/* Eased by hand, so it has no visible start or end. */
+.viewer__shade::after {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--deep) 0%, transparent) 3%,
+    color-mix(in srgb, var(--deep) 0.2%, transparent) 6%,
+    color-mix(in srgb, var(--deep) 2.4%, transparent) 9%,
+    color-mix(in srgb, var(--deep) 10%, transparent) 12%,
+    color-mix(in srgb, var(--deep) 25%, transparent) 15%,
+    color-mix(in srgb, var(--deep) 46.7%, transparent) 18%,
+    color-mix(in srgb, var(--deep) 71.2%, transparent) 21%,
+    color-mix(in srgb, var(--deep) 91.6%, transparent) 24%,
+    color-mix(in srgb, var(--deep) 100%, transparent) 27%
+  );
+}
+
+@keyframes shade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes details-in {
+  from {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+}
+
+.viewer[data-closing] .viewer__shade {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.viewer[data-closing] :is(.viewer__details, .viewer__brand, .viewer__bag, .close) {
+  opacity: 0;
+  transform: translateX(40px);
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
 }
 
 .viewer__name {
-  color: var(--title);
-  font-size: clamp(38px, 4.6vw, 72px);
+  font-size: clamp(38px, 4.6vw, 74px);
   line-height: 0.98;
 }
 
 .viewer__name span {
-  font-size: 0.6em;
+  font-size: 0.56em;
 }
 
 .viewer__price {
-  margin-top: 24px;
-  font: 400 34px/1 var(--display);
+  margin-top: 18px;
+  color: var(--accent);
+  font: 400 36px/1 var(--display);
+}
+
+.viewer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
 }
 
 .viewer__facts {
-  margin: 28px 0;
+  margin-top: 34px;
 }
 
 .viewer__facts div {
   display: grid;
   grid-template-columns: 7.5em 1fr;
-  padding: 11px 0;
-  border-top: 2px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  padding: 12px 0;
+  border-top: 2px solid var(--panel);
+}
+
+.viewer__facts dt {
+  color: color-mix(in srgb, var(--paper) 76%, transparent);
 }
 
 .viewer__facts dd {
@@ -100,26 +208,27 @@
   font-weight: 500;
 }
 
-.viewer__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+.viewer__brand {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  left: var(--gutter);
 }
 
 .viewer__bag {
   position: absolute;
   top: 14px;
-  right: calc(var(--gutter) + 56px);
+  right: calc(var(--gutter) + 58px);
   z-index: 2;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px) and (orientation: portrait), (max-width: 560px) {
   .viewer {
     overflow-y: auto;
   }
 
   .viewer[open] {
-    grid-template-rows: max(300px, 50dvh) auto;
+    grid-template-rows: max(330px, 56dvh) auto;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }
@@ -127,52 +236,41 @@
   .viewer__stage {
     position: relative;
     inset: auto;
-    margin-top: 56px;
     touch-action: pan-y;
   }
 
-  .viewer__still {
+  .viewer__slot {
+    top: calc(50% + 24px);
     left: 50%;
-    width: min(60%, 40dvh / 1.397);
-  }
-
-  .viewer__anchor {
-    left: 50%;
-    width: 180px;
+    height: calc(100% - 150px);
   }
 
   .viewer__details {
-    display: grid;
     grid-column: 1;
-    align-self: start;
-    max-width: none;
-    padding: 12px var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+    align-self: stretch;
+    max-height: none;
+    padding: 0 var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+    background: var(--deep);
+  }
+
+  .viewer__shade {
+    display: none;
   }
 
   .viewer__price {
     margin-top: 12px;
-    font-size: 28px;
+    font-size: 30px;
   }
 
-  .viewer__facts {
-    margin: 20px 0 0;
-  }
-
-  .viewer__facts div {
-    padding: 8px 0;
-  }
-
-  /* Keeps the buy button on the first screen. */
   .viewer__actions {
-    order: 1;
     margin-top: 18px;
-  }
-
-  .viewer__facts {
-    order: 2;
   }
 
   .viewer__actions .button {
     flex: 1;
+  }
+
+  .viewer__facts {
+    margin-top: 24px;
   }
 }

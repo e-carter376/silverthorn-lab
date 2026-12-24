@@ -35,10 +35,8 @@
   display: block;
   overflow: hidden;
   border-radius: 4.8% / 3.44%;
-  background: #dfe4ec;
-  box-shadow:
-    0 1px 1px rgb(10 14 40 / 0.25),
-    0 18px 30px -14px rgb(10 14 40 / 0.45);
+  background: var(--panel);
+  box-shadow: 0 16px 28px -10px color-mix(in srgb, var(--deep) 90%, transparent);
   transform: rotateY(calc(var(--tilt-x) * 28deg)) rotateX(calc(var(--tilt-y) * -22deg));
   transition: transform 0.6s var(--settle);
 }

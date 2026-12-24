@@ -1,36 +1,57 @@
 .header {
-  position: absolute;
+  position: fixed;
   inset: 0 0 auto;
   z-index: 20;
   display: flex;
   align-items: center;
-  height: 76px;
+  gap: 32px;
+  height: 72px;
   padding: 0 var(--gutter);
-  pointer-events: none;
+  color: #fff;
 }
 
-.header > * {
-  pointer-events: auto;
+.header::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--deep) 86%, transparent);
+  backdrop-filter: blur(14px);
+  content: "";
+  opacity: 0;
+  transition: opacity 0.3s;
 }
 
-.header__name {
+.header[data-raised]::before {
+  opacity: 1;
+}
+
+.header__links {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink);
-  font: 400 20px/1 var(--display);
+  gap: 28px;
+  margin-left: auto;
+}
+
+.header__links a {
+  padding: 10px 0;
+  color: inherit;
+  font-weight: 900;
   text-decoration: none;
-  transition: color 0.4s;
 }
 
-.header__name svg {
-  width: 22px;
-  fill: currentColor;
+.header__links a:hover {
+  color: var(--accent);
 }
 
-/* Stays in reach while the page scrolls. */
-.header__bag {
-  position: fixed;
-  top: 14px;
-  right: var(--gutter);
+@media (max-width: 720px) {
+  .header {
+    height: 64px;
+  }
+
+  .header__links {
+    display: none;
+  }
+
+  .header .bag-button {
+    margin-left: auto;
+  }
 }

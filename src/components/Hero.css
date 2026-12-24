@@ -1,57 +1,13 @@
 .hero {
+  --floor: max(clamp(20px, 4cqh, 40px), env(safe-area-inset-bottom));
   position: relative;
   height: 100svh;
-  min-height: 600px;
+  min-height: 580px;
   overflow: clip;
   container-type: size;
-  background: var(--flood);
-  color: var(--ink);
-}
-
-.world {
-  position: absolute;
-  inset: 0;
-  overflow: clip;
-  background: var(--flood);
-  animation: flood 1s cubic-bezier(0.35, 0, 0.15, 1);
-}
-
-.world[data-first] {
-  animation: none;
-}
-
-@keyframes flood {
-  from {
-    clip-path: circle(0 at 50% 58%);
-  }
-  to {
-    clip-path: circle(115cqmax at 50% 58%);
-  }
-}
-
-.world__name {
-  position: absolute;
-  top: 78px;
-  left: 50%;
-  display: flex;
-  translate: -50% 0;
-  color: var(--title);
-  font-family: var(--display);
-  font-size: min(calc((100cqw - 2 * var(--gutter)) / var(--name-width)), 34cqh);
-  line-height: 0.86;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.world__name span {
-  animation: rise 0.8s calc(0.12s + var(--i) * 0.03s) var(--settle) backwards;
-}
-
-@keyframes rise {
-  from {
-    transform: translateY(60%) rotate(5deg);
-    opacity: 0;
-  }
+  background: linear-gradient(var(--sky-top), var(--sky-mid) 34%, var(--sky-low) 62%, var(--deep) 88%);
+  color: var(--paper);
+  transition: var(--recolor);
 }
 
 .hero__stage {
@@ -60,152 +16,358 @@
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 .hero__stage:active {
   cursor: grabbing;
 }
 
-/* Holds the card's place until the 3D scene is ready, and stands in for it without WebGL. */
-.hero__still {
+/* Keeps the header readable wherever the landscape is bright. */
+.hero__stage::after {
   position: absolute;
-  top: 55.4%;
-  left: 50%;
-  height: 60%;
-  aspect-ratio: 1000 / 1397;
-  translate: -50% -50%;
-  border-radius: 4.8% / 3.44%;
+  inset: 0 0 auto;
+  height: 104px;
+  background: linear-gradient(color-mix(in srgb, var(--sky-top) 76%, transparent), transparent);
+  content: "";
   pointer-events: none;
+}
+
+.hero[data-flat] .hero__stage {
+  background:
+    linear-gradient(transparent 56%, var(--deep) 88%),
+    var(--view) 50% 40% / cover;
+  cursor: auto;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* If a card can't be shown in 3D, the stage still holds the one before it. */
+.hero[data-flat] .stage {
+  visibility: hidden;
+}
+
+/* Marks out where the giant letters stand. They are only text when there is no 3D stage. */
+.hero__name {
+  position: absolute;
+  top: 86px;
+  left: var(--gutter);
+  right: var(--gutter);
+  height: 20cqh;
+  color: transparent;
+  font: 400 min(22cqh, calc((100cqw - 2 * var(--gutter)) / (var(--letters) * 0.9))) / 1 var(--display);
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hero[data-flat] .hero__name {
+  color: #fff;
+}
+
+.hero__slot {
+  position: absolute;
+  top: 24.4cqh;
+  left: 50%;
+  height: 54.6cqh;
+  aspect-ratio: 1000 / 1397;
+  padding: 0;
+  border: 0;
+  border-radius: 4.8% / 3.44%;
+  background: none;
+  cursor: inherit;
+  translate: -50% 0;
+}
+
+.hero__slot:focus-visible {
+  outline-color: var(--paper);
+  outline-offset: 10px;
+}
+
+.hero__slot img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.hero__hint {
+  position: absolute;
+  top: 51cqh;
+  left: calc(50% + 20cqh + 34px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 15px 7px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--deep) 78%, transparent);
+  font-size: 15px;
+  font-weight: 900;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.hero[data-ready] .hero__hint {
+  animation: hint 0.6s 2.4s var(--settle) forwards;
+}
+
+.hero__hint svg {
+  width: 21px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes hint {
+  from {
+    opacity: 0;
+    translate: -14px 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.hand {
+  position: absolute;
+  bottom: clamp(24px, 4.6cqh, 44px);
+  left: 50%;
+  translate: -50% 0;
 }
 
 .hero__panel {
   position: absolute;
-  inset: auto var(--gutter) max(var(--gutter), env(safe-area-inset-bottom));
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  inset: auto var(--gutter) var(--floor);
+  display: flex;
   align-items: end;
+  justify-content: space-between;
   gap: 24px;
-  color: var(--ink);
   pointer-events: none;
-  /* Waits for the new colour to flood past the text before changing it. */
-  transition: color 0.3s 0.3s;
 }
 
-.hero__panel button {
+.hero__panel :is(a, button) {
   pointer-events: auto;
 }
 
 .hero__intro {
-  max-width: 12em;
-  font-size: clamp(20px, 1.9vw, 28px);
-  line-height: 1.2;
-}
-
-.hero__types {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: calc(var(--corner) + 4px);
-  background: color-mix(in srgb, var(--flood) 82%, var(--ink));
-}
-
-.hero__type {
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: var(--corner);
-  background: transparent;
-  font-size: 19px;
-  transition: background-color 0.25s;
+  justify-items: start;
+  gap: 18px;
+  max-width: 340px;
 }
 
-.hero__type:hover {
-  background: color-mix(in srgb, var(--flood) 55%, transparent);
-}
-
-.hero__type[aria-current] {
-  background: var(--ink);
-  color: var(--on-ink);
+.hero__intro h1 {
+  font-size: clamp(20px, 1.75vw, 27px);
+  line-height: 1.22;
 }
 
 .hero__buy {
   display: grid;
-  justify-self: end;
-  gap: 16px;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 14px 18px;
+}
+
+.hero__buy > :first-child {
+  grid-column: 1 / -1;
 }
 
 .hero__card {
-  font-size: 24px;
+  font-size: clamp(22px, 2vw, 30px);
 }
 
 .hero__meta {
-  margin-top: 4px;
-}
-
-.hero__actions {
-  display: flex;
-  align-items: center;
-  gap: 20px;
+  margin-top: 5px;
+  text-wrap: balance;
+  color: color-mix(in srgb, var(--paper) 84%, transparent);
 }
 
 .hero__price {
-  font: 400 30px/1 var(--display);
+  color: var(--accent);
+  font: 400 32px/1 var(--display);
 }
 
-.hero__anchor {
-  position: absolute;
-  top: 45%;
-  left: 50%;
-  width: 260px;
-  height: 200px;
-  translate: -50% 0;
-  pointer-events: none;
+/* Wide enough for "In your bag", so nothing moves when the words change. */
+.hero__buy .button {
+  min-width: 160px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1180px) {
+  .hero__intro {
+    max-width: 250px;
+  }
+}
+
+/* A phone on its side, or a small window. The fan moves under the tagline, so the card can use the
+   full height. */
+@media (min-width: 561px) and (max-width: 1000px) and (orientation: landscape),
+  (min-width: 561px) and (max-height: 500px) and (orientation: landscape) {
   .hero {
-    min-height: 640px;
+    --tall: min(68cqh, 46cqw - 36px);
+    /* What is free on either side of the card. */
+    --side: calc(50cqw - var(--tall) * 0.358 - var(--gutter) - 20px);
+    --card: clamp(28px, min(13cqh, var(--side) / 6.2), 78px);
+    min-height: 320px;
   }
 
-  .world__name {
-    top: 84px;
-    font-size: min(calc((100cqw - 2 * var(--gutter)) / var(--name-width)), 15cqh);
+  .hero__name {
+    top: 62px;
   }
 
-  .hero__still {
-    top: 41.5%;
-    height: auto;
-    width: min(66%, 37cqh);
+  .hero__slot {
+    top: calc(26cqh + (68cqh - var(--tall)) * 0.35);
+    height: var(--tall);
   }
 
-  .hero__panel {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    gap: 18px;
+  .hero__hint,
+  .hero__intro .button {
+    display: none;
+  }
+
+  .hand {
+    --card: inherit;
+    left: calc(var(--gutter) + var(--card) * 0.2);
+    translate: none;
   }
 
   .hero__intro {
-    order: 3;
-    justify-self: start;
-    max-width: none;
-    font: 500 15px/1.4 var(--body);
+    max-width: var(--side);
+    padding-bottom: calc(var(--card) * 1.397 + 28px);
   }
 
-  .hero__type {
-    width: 42px;
+  .hero__intro h1 {
+    font-size: clamp(16px, 2.4vw, 22px);
   }
 
   .hero__buy {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    justify-self: stretch;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    width: min(300px, var(--side));
   }
 
-  .hero__actions {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 10px;
+  .hero__buy > :first-child {
+    flex: 1 0 100%;
+  }
+
+  .hero__card {
+    font-size: clamp(18px, 2.7vw, 24px);
+  }
+
+  .hero__meta {
+    margin-top: 3px;
+    font-size: 15px;
+  }
+
+  .hero__price {
+    font-size: 26px;
+  }
+
+  .hero__buy .button {
+    flex: 1 1 124px;
+    min-width: 0;
+    min-height: 46px;
+    padding-inline: 12px;
+  }
+}
+
+/* Upright phones and tablets */
+@media (max-width: 1000px) and (orientation: portrait), (max-width: 560px) {
+  .hero {
+    min-height: 600px;
+  }
+
+  .hero[data-flat] .hero__stage {
+    background-image: linear-gradient(transparent 40%, var(--deep) 74%), var(--view-small);
+  }
+
+  .hero__name {
+    top: 70px;
+    height: 10.5cqh;
+  }
+
+  .hero {
+    /* The whole fan is about six cards wide. */
+    --card: min(clamp(46px, 7.6cqh, 62px), (100cqw - 14px) / 6.13);
+    /* The text is 160px tall, and the outer cards of the fan hang lower than the middle one. */
+    --lift: calc(var(--floor) + 188px + var(--card) * 0.1);
+  }
+
+  .hand {
+    --card: inherit;
+    bottom: var(--lift);
+  }
+
+  /* The card takes what is left between the name and the fan. */
+  .hero__slot {
+    top: 17.4cqh;
+    height: min(44cqh, 100cqw, 82.6cqh - 10px - var(--lift) - var(--card) * 1.4);
+  }
+
+  /* The card and its price, then both buttons side by side, then what the shop sells. */
+  .hero__panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: start;
+    gap: 14px 12px;
+  }
+
+  .hero__intro,
+  .hero__buy {
+    display: contents;
+  }
+
+  /* The longest name and the highest price just fit beside each other. */
+  .hero__buy > :first-child {
+    grid-area: 1 / 1 / auto / -1;
+  }
+
+  .hero__card {
+    font-size: min(22px, 5.6vw);
+  }
+
+  .hero__meta {
+    font-size: min(17px, 4.4vw);
+  }
+
+  .hero__price {
+    grid-area: 1 / 3;
+    justify-self: end;
+    font-size: min(28px, 7vw);
+  }
+
+  .hero__buy .button {
+    grid-area: 2 / 1;
+    min-width: 0;
+    padding-inline: 12px;
+  }
+
+  .hero__intro .button {
+    grid-area: 2 / 2 / auto / span 2;
+    padding-inline: 18px;
+  }
+
+  .hero__intro h1 {
+    grid-area: 3 / 1 / auto / -1;
+    margin-top: 4px;
+    font: 500 min(15px, 4vw) / 1.4 var(--body);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 350px) {
+  .hero__intro .button {
+    display: none;
+  }
+
+  .hero__buy .button {
+    grid-column: 1 / -1;
   }
 }
