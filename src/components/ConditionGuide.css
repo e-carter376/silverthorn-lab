@@ -1,0 +1,103 @@
+.guide {
+  --ink: #fff;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 80px);
+  min-height: min(860px, 100svh);
+  background: var(--night);
+  color: #eef1fb;
+}
+
+.guide__stage {
+  align-self: stretch;
+  min-height: 460px;
+}
+
+.guide__text {
+  max-width: 560px;
+  padding: clamp(48px, 7vw, 96px) var(--gutter) clamp(48px, 7vw, 96px) 0;
+}
+
+.guide h2 {
+  font-size: clamp(32px, 4.4vw, 64px);
+  line-height: 1.02;
+}
+
+.guide legend {
+  margin-bottom: 14px;
+  padding: 0;
+}
+
+.guide__grades {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.guide__grade {
+  position: relative;
+  cursor: pointer;
+}
+
+.guide__grade input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.guide__grade span {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: var(--corner);
+  background: #263059;
+  font-weight: 900;
+  transition: background-color 0.2s;
+}
+
+.guide__grade:hover span {
+  background: #34407a;
+}
+
+.guide__grade input:checked + span {
+  background: #ffd84d;
+  color: var(--night);
+}
+
+.guide__grade input:focus-visible + span {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.guide__detail {
+  min-height: 6.2em;
+  margin-top: 24px;
+  font-size: 20px;
+  text-wrap: pretty;
+}
+
+@media (max-width: 860px) {
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .guide__stage {
+    min-height: 0;
+    height: 96vw;
+    max-height: 560px;
+  }
+
+  .guide__text {
+    padding: 8px var(--gutter) 56px;
+  }
+
+  .guide__detail {
+    font-size: 18px;
+  }
+}
