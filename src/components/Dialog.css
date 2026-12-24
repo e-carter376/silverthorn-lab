@@ -1,0 +1,39 @@
+dialog {
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+}
+
+dialog:focus {
+  outline: none;
+}
+
+dialog::backdrop {
+  background: rgb(12 16 40 / 0.6);
+}
+
+.close {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: var(--gutter);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--corner);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.close svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}

@@ -1,0 +1,211 @@
+.hero {
+  position: relative;
+  height: 100svh;
+  min-height: 600px;
+  overflow: clip;
+  container-type: size;
+  background: var(--flood);
+  color: var(--ink);
+}
+
+.world {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background: var(--flood);
+  animation: flood 1s cubic-bezier(0.35, 0, 0.15, 1);
+}
+
+.world[data-first] {
+  animation: none;
+}
+
+@keyframes flood {
+  from {
+    clip-path: circle(0 at 50% 58%);
+  }
+  to {
+    clip-path: circle(115cqmax at 50% 58%);
+  }
+}
+
+.world__name {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  display: flex;
+  translate: -50% 0;
+  color: var(--title);
+  font-family: var(--display);
+  font-size: min(calc((100cqw - 2 * var(--gutter)) / var(--name-width)), 34cqh);
+  line-height: 0.86;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.world__name span {
+  animation: rise 0.8s calc(0.12s + var(--i) * 0.03s) var(--settle) backwards;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(60%) rotate(5deg);
+    opacity: 0;
+  }
+}
+
+.hero__stage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.hero__stage:active {
+  cursor: grabbing;
+}
+
+/* Holds the card's place until the 3D scene is ready, and stands in for it without WebGL. */
+.hero__still {
+  position: absolute;
+  top: 55.4%;
+  left: 50%;
+  height: 60%;
+  aspect-ratio: 1000 / 1397;
+  translate: -50% -50%;
+  border-radius: 4.8% / 3.44%;
+  pointer-events: none;
+}
+
+.hero__panel {
+  position: absolute;
+  inset: auto var(--gutter) max(var(--gutter), env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 24px;
+  color: var(--ink);
+  pointer-events: none;
+  /* Waits for the new colour to flood past the text before changing it. */
+  transition: color 0.3s 0.3s;
+}
+
+.hero__panel button {
+  pointer-events: auto;
+}
+
+.hero__intro {
+  max-width: 12em;
+  font-size: clamp(20px, 1.9vw, 28px);
+  line-height: 1.2;
+}
+
+.hero__types {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: calc(var(--corner) + 4px);
+  background: color-mix(in srgb, var(--flood) 82%, var(--ink));
+}
+
+.hero__type {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--corner);
+  background: transparent;
+  font-size: 19px;
+  transition: background-color 0.25s;
+}
+
+.hero__type:hover {
+  background: color-mix(in srgb, var(--flood) 55%, transparent);
+}
+
+.hero__type[aria-current] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.hero__buy {
+  display: grid;
+  justify-self: end;
+  gap: 16px;
+}
+
+.hero__card {
+  font-size: 24px;
+}
+
+.hero__meta {
+  margin-top: 4px;
+}
+
+.hero__actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.hero__price {
+  font: 400 30px/1 var(--display);
+}
+
+.hero__anchor {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 260px;
+  height: 200px;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+@media (max-width: 860px) {
+  .hero {
+    min-height: 640px;
+  }
+
+  .world__name {
+    top: 84px;
+    font-size: min(calc((100cqw - 2 * var(--gutter)) / var(--name-width)), 15cqh);
+  }
+
+  .hero__still {
+    top: 41.5%;
+    height: auto;
+    width: min(66%, 37cqh);
+  }
+
+  .hero__panel {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 18px;
+  }
+
+  .hero__intro {
+    order: 3;
+    justify-self: start;
+    max-width: none;
+    font: 500 15px/1.4 var(--body);
+  }
+
+  .hero__type {
+    width: 42px;
+  }
+
+  .hero__buy {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    justify-self: stretch;
+  }
+
+  .hero__actions {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+}

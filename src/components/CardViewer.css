@@ -1,0 +1,178 @@
+.viewer {
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--flood);
+}
+
+.viewer[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  animation: viewer-flood 0.7s cubic-bezier(0.35, 0, 0.15, 1);
+}
+
+@keyframes viewer-flood {
+  from {
+    clip-path: circle(0 at 31% 50%);
+  }
+  to {
+    clip-path: circle(120vmax at 31% 50%);
+  }
+}
+
+.viewer__stage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.viewer__stage:active {
+  cursor: grabbing;
+}
+
+.viewer__stage:focus-visible {
+  outline-offset: -8px;
+}
+
+.viewer__still {
+  position: absolute;
+  top: 50%;
+  left: 31%;
+  width: min(33%, 74dvh / 1.397);
+  translate: -50% -50%;
+  border-radius: 4.8% / 3.44%;
+}
+
+/* Where a card starts its flight to the bag. */
+.viewer__anchor {
+  position: absolute;
+  top: 30%;
+  left: 31%;
+  width: 260px;
+  height: 40%;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.viewer__details {
+  position: relative;
+  grid-column: 2;
+  align-self: center;
+  max-width: 480px;
+  padding: 88px var(--gutter) var(--gutter) 0;
+}
+
+.viewer__name {
+  color: var(--title);
+  font-size: clamp(38px, 4.6vw, 72px);
+  line-height: 0.98;
+}
+
+.viewer__name span {
+  font-size: 0.6em;
+}
+
+.viewer__price {
+  margin-top: 24px;
+  font: 400 34px/1 var(--display);
+}
+
+.viewer__facts {
+  margin: 28px 0;
+}
+
+.viewer__facts div {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  padding: 11px 0;
+  border-top: 2px solid color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.viewer__facts dd {
+  font-weight: 900;
+}
+
+.viewer__facts small {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.viewer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.viewer__bag {
+  position: absolute;
+  top: 14px;
+  right: calc(var(--gutter) + 56px);
+  z-index: 2;
+}
+
+@media (max-width: 860px) {
+  .viewer {
+    overflow-y: auto;
+  }
+
+  .viewer[open] {
+    grid-template-rows: max(300px, 50dvh) auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .viewer__stage {
+    position: relative;
+    inset: auto;
+    margin-top: 56px;
+    touch-action: pan-y;
+  }
+
+  .viewer__still {
+    left: 50%;
+    width: min(60%, 40dvh / 1.397);
+  }
+
+  .viewer__anchor {
+    left: 50%;
+    width: 180px;
+  }
+
+  .viewer__details {
+    display: grid;
+    grid-column: 1;
+    align-self: start;
+    max-width: none;
+    padding: 12px var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+  }
+
+  .viewer__price {
+    margin-top: 12px;
+    font-size: 28px;
+  }
+
+  .viewer__facts {
+    margin: 20px 0 0;
+  }
+
+  .viewer__facts div {
+    padding: 8px 0;
+  }
+
+  /* Keeps the buy button on the first screen. */
+  .viewer__actions {
+    order: 1;
+    margin-top: 18px;
+  }
+
+  .viewer__facts {
+    order: 2;
+  }
+
+  .viewer__actions .button {
+    flex: 1;
+  }
+}

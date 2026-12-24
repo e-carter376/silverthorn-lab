@@ -1,0 +1,18 @@
+.footer {
+  display: grid;
+  gap: 12px;
+  padding: 40px var(--gutter) 48px;
+  border-top: 2px solid #2a3460;
+  background: var(--night);
+  color: #b9c2e4;
+  font-size: 15px;
+}
+
+.footer p {
+  max-width: 68ch;
+}
+
+.footer__name {
+  color: #fff;
+  font: 400 20px/1 var(--display);
+}

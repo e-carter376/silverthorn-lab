@@ -1,0 +1,36 @@
+.header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  height: 76px;
+  padding: 0 var(--gutter);
+  pointer-events: none;
+}
+
+.header > * {
+  pointer-events: auto;
+}
+
+.header__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font: 400 20px/1 var(--display);
+  text-decoration: none;
+  transition: color 0.4s;
+}
+
+.header__name svg {
+  width: 22px;
+  fill: currentColor;
+}
+
+/* Stays in reach while the page scrolls. */
+.header__bag {
+  position: fixed;
+  top: 14px;
+  right: var(--gutter);
+}
