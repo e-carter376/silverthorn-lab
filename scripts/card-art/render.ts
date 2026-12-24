@@ -56,7 +56,7 @@ function drawFrame(p: Painter, card: Card, scene: Scene) {
   const cx = right - 44;
   const cy = top - 32;
   p.fill(circle(cx, cy, 50), scene.title, 0.9);
-  p.fill(circle(cx, cy, 43), style.flood, 0.5);
+  p.fill(circle(cx, cy, 43), style.badge, 0.5);
   p.group(
     (ctx) => {
       ctx.translate(cx - 26, cy - 26);
@@ -64,7 +64,7 @@ function drawFrame(p: Painter, card: Card, scene: Scene) {
     },
     () => {
       for (const [ctx, fill] of [
-        [p.a, style.title],
+        [p.a, style.mark],
         [p.f, "#fff"],
       ] as const) {
         ctx.fillStyle = fill;

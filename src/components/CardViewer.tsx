@@ -1,89 +1,116 @@
-import { type KeyboardEvent, type PointerEvent, Suspense, lazy, useCallback, useRef, useState } from "react";
-import { type Card, cardImage, fullName } from "../data/cards.ts";
+import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type Card, fullName } from "../data/cards.ts";
 import { conditions } from "../data/conditions.ts";
-import { canUseWebGL, useMedia, useReducedMotion } from "../lib/hooks.ts";
 import { typeVars } from "../lib/typeVars.ts";
+import { useStage } from "../lib/useStage.ts";
+import { useTurning } from "../lib/useTurning.ts";
 import { formatPrice } from "../shop.config.ts";
+import type { StageView } from "../three/stage.ts";
 import { AddButton } from "./AddButton.tsx";
 import { BagButton } from "./BagButton.tsx";
+import { Brand } from "./Brand.tsx";
+import { CardPicture } from "./CardPicture.tsx";
 import { CloseButton, Dialog } from "./Dialog.tsx";
 import "./CardViewer.css";
 
-const ViewerStage = lazy(() => import("../three/ViewerStage.tsx"));
-
 interface CardViewerProps {
   card: Card;
+  /** The visitor has asked to leave, and the way out is playing. */
+  closing: boolean;
   onClose: () => void;
+  onClosed: () => void;
   onOpenBag: () => void;
 }
 
-export function CardViewer({ card, onClose, onOpenBag }: CardViewerProps) {
-  const anchor = useRef<HTMLSpanElement>(null);
-  const turn = useRef({ yaw: 0, pitch: 0 });
-  const drag = useRef<{ x: number; y: number } | null>(null);
-  const still = useReducedMotion();
-  const beside = useMedia("(min-width: 861px)");
+export function CardViewer({ card, closing, onClose, onClosed, onOpenBag }: CardViewerProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const slot = useRef<HTMLSpanElement>(null);
+  const view = useRef<StageView | null>(null);
+  const stage = useStage();
   const [ready, setReady] = useState(false);
-  const [flipped, setFlipped] = useState(false);
-  const markReady = useCallback(() => setReady(true), []);
+  const [failed, setFailed] = useState(false);
+  const [showsBack, setShowsBack] = useState(false);
+  const { handlers } = useTurning(stage);
+  const flat = stage === null || failed;
   const grade = conditions[card.condition];
 
-  /** Lays the card flat on whichever side is closest, after any extra half turns. */
-  const settle = (halfTurns = 0) => {
-    const side = Math.round(turn.current.yaw / Math.PI) + halfTurns;
-    turn.current = { yaw: side * Math.PI, pitch: 0 };
-    setFlipped(side % 2 !== 0);
-  };
+  // As a layout effect, so the stage is handed back while it is still on the page.
+  useLayoutEffect(() => {
+    if (!stage || !host.current || !slot.current) return;
+    view.current = {
+      host: host.current,
+      slot: slot.current,
+      twoSided: true,
+      origin: ({ slug }) => document.querySelector<HTMLElement>(`[data-tile="${slug}"]`),
+      onReady: () => setReady(true),
+      onFail: () => setFailed(true),
+      onTurn: setShowsBack,
+    };
+    return stage.attach(view.current);
+  }, [stage]);
 
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    drag.current = { x: event.clientX, y: event.clientY };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-  const onPointerMove = (event: PointerEvent) => {
-    if (!drag.current) return;
-    turn.current.yaw += (event.clientX - drag.current.x) * 0.0095;
-    turn.current.pitch = Math.max(-0.9, Math.min(0.9, turn.current.pitch + (event.clientY - drag.current.y) * 0.006));
-    drag.current = { x: event.clientX, y: event.clientY };
-  };
-  const onPointerEnd = () => {
-    if (!drag.current) return;
-    drag.current = null;
-    settle();
-  };
+  useEffect(() => {
+    if (closing || !stage || !view.current) return;
+    setShowsBack(false);
+    stage.show(view.current, card);
+  }, [stage, card, closing]);
+
+  useEffect(() => {
+    if (!closing) return;
+    let current = true;
+    const leaving = stage && view.current ? stage.leave(view.current) : Promise.resolve();
+    leaving.then(() => current && onClosed());
+    return () => {
+      current = false;
+    };
+  }, [closing, stage, onClosed]);
+
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "ArrowLeft") settle(-1);
-    else if (event.key === "ArrowRight") settle(1);
-    else return;
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!step) return;
     event.preventDefault();
+    stage?.turn(step);
   };
 
   return (
-    <Dialog open onClose={onClose} label={fullName(card)} className="viewer" style={typeVars(card.type)}>
+    <Dialog
+      open
+      onClose={onClose}
+      label={fullName(card)}
+      className="viewer"
+      style={typeVars(card.type)}
+      closing={closing}
+    >
       <div
+        ref={host}
         className="viewer__stage"
-        tabIndex={0}
+        data-flat={flat || undefined}
+        data-ready={ready || undefined}
+        tabIndex={flat ? undefined : 0}
         role="group"
-        aria-label={`${fullName(card)} in 3D, showing the ${flipped ? "back" : "front"}. Use the left and right arrow keys to turn it.`}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerEnd}
-        onPointerCancel={onPointerEnd}
+        aria-label={`${fullName(card)}, showing the ${showsBack ? "back" : "front"}. Use the left and right arrow keys to turn it.`}
         onKeyDown={onKeyDown}
+        {...handlers}
       >
-        {!ready && <img className="viewer__still" src={cardImage(card)} alt="" />}
-        {canUseWebGL() && (
-          <Suspense fallback={null}>
-            <ViewerStage card={card} turn={turn} beside={beside} still={still} onReady={markReady} />
-          </Suspense>
-        )}
-        <span ref={anchor} className="viewer__anchor" />
+        <span ref={slot} className="viewer__slot">
+          {flat && <CardPicture card={card} large />}
+        </span>
       </div>
 
+      <div className="viewer__shade" />
       <div className="viewer__details">
         <h2 className="viewer__name">
           {card.name} {card.suffix && <span>{card.suffix}</span>}
         </h2>
         <p className="viewer__price">{formatPrice(card.price)}</p>
+        <div className="viewer__actions">
+          <AddButton card={card} className="button" from={() => slot.current} />
+          {!flat && (
+            <button type="button" className="button button--quiet" onClick={() => stage?.turn(1)}>
+              {showsBack ? "Show front" : "Show back"}
+            </button>
+          )}
+        </div>
         <dl className="viewer__facts">
           <div>
             <dt>Set</dt>
@@ -109,14 +136,9 @@ export function CardViewer({ card, onClose, onOpenBag }: CardViewerProps) {
             <dd>{card.stock}</dd>
           </div>
         </dl>
-        <div className="viewer__actions">
-          <AddButton card={card} className="button" from={() => anchor.current} />
-          {canUseWebGL() && (
-            <button type="button" className="button button--quiet" onClick={() => settle(1)}>
-              {flipped ? "Show front" : "Show back"}
-            </button>
-          )}
-        </div>
+      </div>
+      <div className="viewer__brand">
+        <Brand onHome={onClose} />
       </div>
       <div className="viewer__bag">
         <BagButton onClick={onOpenBag} />

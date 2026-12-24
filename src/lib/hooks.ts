@@ -51,6 +51,11 @@ export function useCardParam() {
 
 let supported: boolean | undefined;
 export function canUseWebGL() {
-  supported ??= !!document.createElement("canvas").getContext("webgl2");
+  if (supported === undefined) {
+    const context = document.createElement("canvas").getContext("webgl2");
+    supported = Boolean(context);
+    // Browsers only allow a few of these at once, so the test one is given back.
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
   return supported;
 }

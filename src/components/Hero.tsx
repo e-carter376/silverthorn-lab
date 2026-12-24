@@ -1,187 +1,124 @@
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  type PointerEvent,
-  Suspense,
-  lazy,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
-import { type Card, cardImage, fullName } from "../data/cards.ts";
+import { type CSSProperties, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type Card, cards as allCards, fullName } from "../data/cards.ts";
 import { conditions } from "../data/conditions.ts";
-import type { EnergyType } from "../data/types.ts";
-import { canUseWebGL, useOnScreen, useReducedMotion } from "../lib/hooks.ts";
 import { typeVars } from "../lib/typeVars.ts";
+import { useStage } from "../lib/useStage.ts";
+import { useTurning } from "../lib/useTurning.ts";
 import { formatPrice } from "../shop.config.ts";
+import type { StageView } from "../three/stage.ts";
 import { AddButton } from "./AddButton.tsx";
-import { TypeIcon } from "./TypeIcon.tsx";
+import { CardPicture } from "./CardPicture.tsx";
+import { Hand } from "./Hand.tsx";
 import "./Hero.css";
-
-const HeroStage = lazy(() => import("../three/HeroStage.tsx"));
-
-/** How many font sizes wide a name is, so CSS can stretch it across the whole screen. */
-function useNameWidths(cards: Card[]) {
-  const [widths, setWidths] = useState<Record<string, number>>({});
-  useEffect(() => {
-    let current = true;
-    document.fonts.load("100px 'Dela Gothic One'").then(() => {
-      if (!current) return;
-      const context = document.createElement("canvas").getContext("2d")!;
-      context.font = "100px 'Dela Gothic One'";
-      setWidths(
-        Object.fromEntries(
-          cards.map(({ name }) => [name, context.measureText(name.toUpperCase()).width / 100]),
-        ),
-      );
-    });
-    return () => {
-      current = false;
-    };
-  }, [cards]);
-  return (name: string) => widths[name] ?? name.length * 0.86;
-}
 
 interface HeroProps {
   cards: Card[];
-  paused: boolean;
+  active: number;
+  onSelect: (index: number) => void;
   onOpen: (slug: string) => void;
-  onWorldChange: (type: EnergyType) => void;
 }
 
-export function Hero({ cards, paused, onOpen, onWorldChange }: HeroProps) {
-  const section = useRef<HTMLElement>(null);
-  const still = useReducedMotion();
-  const onScreen = useOnScreen(section);
-  const nameWidth = useNameWidths(cards);
-  const motion = useRef({ position: 0, target: 0 });
-  const drag = useRef<{ x: number; from: number; moved: boolean } | null>(null);
-  const [active, setActive] = useState(0);
+export function Hero({ cards, active, onSelect, onOpen }: HeroProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const slot = useRef<HTMLButtonElement>(null);
+  const name = useRef<HTMLParagraphElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const hand = useRef<HTMLDivElement>(null);
+  const view = useRef<StageView | null>(null);
+  const stage = useStage();
   const [ready, setReady] = useState(false);
-  // Each change adds a new world on top that floods over the last one.
-  const [worlds, setWorlds] = useState<{ id: number; card: Card }[]>([{ id: 0, card: cards[0] }]);
+  const [failed, setFailed] = useState(false);
+  const [turned, setTurned] = useState(false);
+  const { wasDragged, handlers } = useTurning(stage, () => setTurned(true));
   const card = cards[active];
-  const wrap = useCallback((index: number) => ((index % cards.length) + cards.length) % cards.length, [cards]);
+  const flat = stage === null || failed;
 
-  const show = useCallback(
-    (index: number) => {
-      const next = cards[index];
-      setActive(index);
-      onWorldChange(next.type);
-      setWorlds((stack) => {
-        const top = stack[stack.length - 1];
-        return top.card === next ? stack : [...stack.slice(-2), { id: top.id + 1, card: next }];
-      });
-    },
-    [cards, onWorldChange],
-  );
+  useLayoutEffect(() => {
+    if (!stage || !host.current || !slot.current) return;
+    view.current = {
+      host: host.current,
+      slot: slot.current,
+      name: name.current,
+      panel: panel.current,
+      origin: ({ slug }) => hand.current?.querySelector<HTMLElement>(`[data-slug="${slug}"]`),
+      onReady: () => {
+        setReady(true);
+        setFailed(false);
+      },
+      onFail: () => setFailed(true),
+    };
+    return stage.attach(view.current);
+  }, [stage]);
 
-  const goTo = useCallback(
-    (index: number) => {
-      const target = Math.round(motion.current.target);
-      let step = wrap(index - target);
-      if (step > cards.length / 2) step -= cards.length;
-      motion.current.target = target + step;
-      show(wrap(index));
-    },
-    [cards, show, wrap],
-  );
+  useEffect(() => {
+    if (stage && view.current) stage.show(view.current, card);
+  }, [stage, card]);
 
-  const select = useCallback(
-    (index: number) => {
-      if (index === active) onOpen(cards[index].slug);
-      else goTo(index);
-    },
-    [active, cards, goTo, onOpen],
-  );
-  const markReady = useCallback(() => setReady(true), []);
+  // Once the first card is up, the rest are loaded while nothing else is going on.
+  useEffect(() => {
+    if (!stage || !ready) return;
+    let current = true;
+    (async () => {
+      for (const next of cards) {
+        await new Promise((resolve) => ("requestIdleCallback" in window ? requestIdleCallback(resolve) : setTimeout(resolve, 400)));
+        if (!current) return;
+        await stage.prepare(next).catch(() => undefined);
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [stage, ready, cards]);
 
-  const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0) return;
-    drag.current = { x: event.clientX, from: motion.current.target, moved: false };
-  };
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!drag.current) return;
-    const distance = event.clientX - drag.current.x;
-    if (!drag.current.moved && Math.abs(distance) < 6) return;
-    if (!drag.current.moved) event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current.moved = true;
-    motion.current.target = drag.current.from - (distance / Math.min(innerWidth, 1100)) * 2.4;
-    show(wrap(Math.round(motion.current.target)));
-  };
-  const onPointerEnd = () => {
-    if (!drag.current) return;
-    drag.current = null;
-    motion.current.target = Math.round(motion.current.target);
-    show(wrap(motion.current.target));
-  };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "ArrowRight") goTo(active + 1);
-    else if (event.key === "ArrowLeft") goTo(active - 1);
-    else return;
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!step) return;
     event.preventDefault();
+    onSelect((active + step + cards.length) % cards.length);
   };
 
   return (
     <section
-      ref={section}
       className="hero"
       style={typeVars(card.type)}
-      aria-roledescription="carousel"
+      data-ready={ready || undefined}
+      data-flat={flat || undefined}
       aria-label="Featured cards"
       onKeyDown={onKeyDown}
     >
-      {worlds.map(({ id, card: world }) => (
-        <div key={id} className="world" data-first={id === 0 || undefined} style={typeVars(world.type)} aria-hidden>
-          <p className="world__name" style={{ "--name-width": nameWidth(world.name) } as CSSProperties}>
-            {[...world.name].map((letter, i) => (
-              <span key={i} style={{ "--i": i } as CSSProperties}>
-                {letter}
-              </span>
-            ))}
+      <div ref={host} className="hero__stage" {...handlers}>
+        <p ref={name} className={flat ? "hero__name solid" : "hero__name"} style={{ "--letters": card.name.length } as CSSProperties} aria-hidden>
+          {card.name}
+        </p>
+        <button
+          ref={slot}
+          type="button"
+          className="hero__slot"
+          aria-label={`Look closer at ${fullName(card)}`}
+          onClick={() => {
+            if (!wasDragged()) onOpen(card.slug);
+          }}
+        >
+          {(flat || !ready) && <CardPicture card={card} large />}
+        </button>
+        {!flat && !turned && (
+          <p className="hero__hint" aria-hidden>
+            <svg viewBox="0 0 24 24">
+              <path d="M8 8.500C4.500 9.300 2 10.900 2 12.800 2 15.600 6.500 17.800 12 17.800s10-2.200 10-5c0-1.900-2.500-3.500-6-4.300M8.500 14.500l3.500 3.300-3.500 3.300" />
+            </svg>
+            Drag to spin
           </p>
-        </div>
-      ))}
-
-      <div
-        className="hero__stage"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerEnd}
-        onPointerCancel={onPointerEnd}
-      >
-        {!ready && <img className="hero__still" src={cardImage(card)} alt="" />}
-        {canUseWebGL() && (
-          <Suspense fallback={null}>
-            <HeroStage
-              cards={cards}
-              active={active}
-              motion={motion}
-              running={onScreen && !paused}
-              still={still}
-              onSelect={select}
-              onReady={markReady}
-            />
-          </Suspense>
         )}
       </div>
 
-      <div className="hero__panel">
-        <h1 className="hero__intro">Pokémon singles from Base Set to Scarlet &amp; Violet</h1>
-        <div className="hero__types" role="group" aria-label="Choose a card">
-          {cards.map((item, i) => (
-            <button
-              key={item.slug}
-              type="button"
-              className="hero__type"
-              aria-label={fullName(item)}
-              aria-current={i === active || undefined}
-              onClick={() => goTo(i)}
-            >
-              <TypeIcon type={item.type} />
-            </button>
-          ))}
+      <Hand ref={hand} cards={cards} active={active} onSelect={onSelect} />
+
+      <div ref={panel} className="hero__panel">
+        <div className="hero__intro">
+          <h1>Pokémon singles from Base Set to Scarlet &amp; Violet</h1>
+          <a className="button button--quiet" href="#cards">
+            See all {allCards.length} cards
+          </a>
         </div>
         <div className="hero__buy">
           <div aria-live="polite">
@@ -190,13 +127,10 @@ export function Hero({ cards, paused, onOpen, onWorldChange }: HeroProps) {
               {card.set} {card.number}, {conditions[card.condition].label}
             </p>
           </div>
-          <div className="hero__actions">
-            <span className="hero__price">{formatPrice(card.price)}</span>
-            <AddButton card={card} className="button" from={() => section.current?.querySelector(".hero__anchor")} />
-          </div>
+          <span className="hero__price">{formatPrice(card.price)}</span>
+          <AddButton card={card} className="button" from={() => slot.current} />
         </div>
       </div>
-      <span className="hero__anchor" aria-hidden />
     </section>
   );
 }

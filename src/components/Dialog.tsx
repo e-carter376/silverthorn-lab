@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from "react";
 import "./Dialog.css";
 
 interface DialogProps {
@@ -7,21 +7,23 @@ interface DialogProps {
   label: string;
   className: string;
   style?: CSSProperties;
+  /** Marks the dialog while it plays its way out. */
+  closing?: boolean;
   children: ReactNode;
 }
 
 /** A native modal, which handles focus, Escape and hiding the page behind it. */
-export function Dialog({ open, onClose, label, className, style, children }: DialogProps) {
+export function Dialog({ open, onClose, label, className, style, closing, children }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  // Before the first paint, so whatever is inside can already be measured.
+  useLayoutEffect(() => {
     const element = dialog.current;
-    if (!element) return;
-    if (open && !element.open) {
-      element.showModal();
-      element.focus();
-    }
-    if (!open && element.open) element.close();
+    if (!element || !open) return;
+    element.showModal();
+    element.focus();
+    // Closing it, rather than only taking it off the page, gives focus back to where it was.
+    return () => element.close();
   }, [open]);
 
   return (
@@ -30,6 +32,7 @@ export function Dialog({ open, onClose, label, className, style, children }: Dia
       className={className}
       style={style}
       aria-label={label}
+      data-closing={closing || undefined}
       tabIndex={-1}
       onCancel={(event) => {
         event.preventDefault();
@@ -37,7 +40,7 @@ export function Dialog({ open, onClose, label, className, style, children }: Dia
       }}
       // Browsers force the dialog shut on a second Escape, without asking first.
       onClose={() => {
-        if (open) onClose();
+        if (open && !dialog.current?.open) onClose();
       }}
       onClick={(event) => {
         if (event.target === dialog.current) onClose();

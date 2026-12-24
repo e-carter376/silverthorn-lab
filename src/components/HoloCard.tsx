@@ -1,5 +1,6 @@
 import { type CSSProperties, type PointerEvent, useRef } from "react";
-import { type Card, foilMask, fullName, smallCardImage } from "../data/cards.ts";
+import { type Card, foilMask, fullName } from "../data/cards.ts";
+import { CardPicture } from "./CardPicture.tsx";
 import "./HoloCard.css";
 
 /** A flat picture of a card that tilts towards the pointer and shimmers where the foil is. */
@@ -26,7 +27,7 @@ export function HoloCard({ card }: { card: Card }) {
   return (
     <span ref={root} className="holo" onPointerMove={follow} onPointerLeave={settle}>
       <span className="holo__card" data-finish={card.finish}>
-        <img src={smallCardImage(card)} alt={`${fullName(card)} card`} width={560} height={782} loading="lazy" />
+        <CardPicture card={card} alt={`${fullName(card)} card`} loading="lazy" />
         <span className="holo__foil" style={mask ? ({ "--mask": `url(${mask})` } as CSSProperties) : undefined} />
         <span className="holo__glare" />
       </span>
